@@ -1,6 +1,6 @@
 """Look for spectral patterns that separate plastic from non-plastic objects.
 
-Every recording in data/ is reduced to one mean spectrum per object (the 50 readings
+Every recording in data/prop_scans/ is reduced to one mean spectrum per object (the 50 readings
 of one object vary by <1%, so they are repeats, not independent samples). Spectra are
 divided by the white-paper recording, which cancels the LED's own spectrum and the
 channel sensitivities, leaving each object's reflectance relative to white paper.
@@ -10,7 +10,7 @@ Outputs (figures/ folder):
     flatness_map.png     - brightness vs. deviation from a paper-like (flat) spectrum
 and a console table plus a leave-one-object-out classifier check.
 
-Usage: python analyze_materials.py
+Usage: python analyze_materials.py   (or open material_survey.ipynb next to this file)
 """
 import csv
 from pathlib import Path
@@ -21,8 +21,8 @@ import warnings
 import matplotlib.pyplot as plt
 import numpy as np
 
-ROOT = Path(__file__).resolve().parent.parent
-DATA_DIR = ROOT / "data"
+ROOT = Path(__file__).resolve().parents[2]   # repo root (python_scripts/material_survey/..)
+DATA_DIR = ROOT / "data" / "prop_scans"
 FIG_DIR = ROOT / "figures"
 CHANNELS = ["R", "S", "T", "U", "V", "W"]
 WAVELENGTHS = [610, 680, 730, 760, 810, 860]
@@ -57,6 +57,10 @@ LABELS = [
     ("plastic_card_fitness_world", "plastic", "Fitness World card"),
     ("red_boxcutter_plastic", "plastic", "red box cutter"),
     ("foam_from_soldering_gun", "plastic", "yellow packing foam"),
+    ("platic_trash_can_grey", "plastic", "grey trash can"),
+    ("red_circle_plastic", "plastic", "red plastic disc"),
+    ("white_circle_plastic", "plastic", "white plastic disc"),
+    ("white_paper", "paper / wood", "white paper (25 Nov)"),
     ("paper_white", "paper / wood", "white paper (ref)"),
     ("white_lined_paper", "paper / wood", "lined paper"),
     ("wooden_table_asketr", "paper / wood", "ash table"),
@@ -92,11 +96,16 @@ LABELS = [
 
 # Nudges (points) for scatter labels that would otherwise overlap.
 LABEL_OFFSETS = {
-    "lined paper": (6, 4), "white paper (ref)": (6, -12), "ash table": (6, 16),
-    "white pillow": (40, 32), "light wood floor": (-45, -32),
-    "foam + fabric (bed)": (-135, -12), "iPhone screen": (6, -12),
-    "red box cutter": (-10, -26), "sharpener metal+plastic": (8, -16),
-    "Fitness World card": (-100, 3),
+    "light wood floor": (-45, -32), "foam + fabric (bed)": (-135, -12),
+    "iPhone screen": (6, -12), "red box cutter": (-10, -26),
+    "sharpener metal+plastic": (8, -16), "Fitness World card": (-100, 3),
+    "grey trash can": (-5, 26),
+}
+# Labels for the crowded bottom-right corner, placed in a column (data coordinates).
+LABEL_COLUMN = {
+    "white plastic disc": (1.3, 0.095), "white pillow": (1.3, 0.072),
+    "ash table": (1.3, 0.050), "white paper (25 Nov)": (1.3, 0.028),
+    "lined paper": (1.3, 0.006), "white paper (ref)": (1.3, -0.014),
 }
 LEADER_LINE = {"arrowstyle": "-", "color": "#a8a79f", "lw": 0.7, "shrinkA": 0,
                "shrinkB": 4}
@@ -181,14 +190,18 @@ def plot_flatness(info):
                    s=70, color=colour, marker=marker, edgecolor="white", linewidth=1.5,
                    label=category, zorder=3)
         for d in members:
-            ax.annotate(d["short"], (d["brightness"], d["deviation"]), fontsize=8,
-                        color="#3a3935", xytext=LABEL_OFFSETS.get(d["short"], (6, 3)),
-                        textcoords="offset points",
-                        arrowprops=LEADER_LINE if d["short"] in LABEL_OFFSETS else None)
+            point = (d["brightness"], d["deviation"])
+            if d["short"] in LABEL_COLUMN:  # crowded bottom-right corner: column on the right
+                ax.annotate(d["short"], point, xytext=LABEL_COLUMN[d["short"]], textcoords="data",
+                            fontsize=8, color="#3a3935", va="center", arrowprops=LEADER_LINE)
+            else:
+                ax.annotate(d["short"], point, fontsize=8, color="#3a3935",
+                            xytext=LABEL_OFFSETS.get(d["short"], (6, 3)), textcoords="offset points",
+                            arrowprops=LEADER_LINE if d["short"] in LABEL_OFFSETS else None)
     ax.set_xscale("log")
-    ax.set_xticks([0.02, 0.05, 0.1, 0.2, 0.5, 1],
-                  ["0.02", "0.05", "0.1", "0.2", "0.5", "1"])
-    ax.set_xlim(0.015, 1.6)
+    ax.set_xticks([0.02, 0.05, 0.1, 0.2, 0.5, 1, 2],
+                  ["0.02", "0.05", "0.1", "0.2", "0.5", "1", "2"])
+    ax.set_xlim(0.015, 3.2)
     ax.set_ylim(-0.02, 0.9)
     ax.set_xlabel("Brightness relative to white paper (log scale)")
     ax.set_ylabel("Deviation from paper-like spectral shape")

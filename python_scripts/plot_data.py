@@ -3,7 +3,7 @@
 Bulb ON/OFF recordings get two plots: raw ON vs OFF readings, then ON minus OFF.
 
 Usage:
-    python plot_data.py                 # newest CSV in the data folder
+    python plot_data.py                 # newest CSV anywhere under data/
     python plot_data.py path/to/file.csv
 """
 import argparse
@@ -91,12 +91,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__,
                                      formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("csv", type=Path, nargs="?",
-                        help="CSV file (default: newest CSV in the data folder)")
+                        help="CSV file (default: newest CSV anywhere under data/)")
     args = parser.parse_args()
 
     path = args.csv
     if path is None:
-        files = sorted(DATA_DIR.glob("*.csv"), key=lambda p: p.stat().st_mtime)
+        files = sorted(DATA_DIR.rglob("*.csv"), key=lambda p: p.stat().st_mtime)
         if not files:
             print(f"No CSV files found in {DATA_DIR}", file=sys.stderr)
             return 1

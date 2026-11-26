@@ -19,7 +19,7 @@ The course deliverable is a PowerPoint presentation, due **one week before the f
 - Signal chain: AS7263 (I²C) → Arduino → USB serial (115200 baud) → [serial_reader.py](python_scripts/serial_reader.py) → CSV in `data/` → analysis scripts.
 - Sensor: 6 channels, R 610 / S 680 / T 730 / U 760 / V 810 / W 860 nm, each 20 nm wide. Lit by the onboard 5700 K white LED.
 - Procedure: the reader asks for the material name and the number of measurements. One reading per second, 50 readings per object, sensor touching the object. Ctrl+C during a fixed-length series cancels it and saves nothing.
-- 44 recordings of 42 different objects (2 were empty: the iPhone 16 Pro screen and a bottle lying down that only gave "Measurement failed"). Now in `data/prop_scans/`.
+- Material survey: 46 objects with data in `data/prop_scans/` (42 from 19 Nov, 4 from 25 Nov; 2 further recordings were empty: the iPhone 16 Pro screen and a bottle lying down that only gave "Measurement failed").
 - Current sketch: [ax_sensor_led_on_every_2nd.ino](arduino_scripts/ax_sensor_led_on_every_2nd/ax_sensor_led_on_every_2nd.ino). Settings at the top: gain (default 3 = 64×), integration (default 50 = 140 ms), bulb current 12.5 mA, one-shot mode, one reading per second, LED alternating ON/OFF or always ON. Prints `pair_id,led,time_ms,R,S,T,U,V,W,temp_C` with calibrated values.
 
 **Missing**
@@ -86,7 +86,7 @@ Course text: *"analyze the characteristics (static and dynamic) of each sensing 
 ### 4. Signal conditioning (with calculations)
 **Have**
 - On-chip: 16-bit conversion with adjustable gain (1×, 3.7×, 16×, 64×) and integration time (integration time = setting × 2.8 ms), then factory calibration.
-- Our processing in [analyze_materials.py](python_scripts/analyze_materials.py), per object:
+- Our processing in [analyze_materials.py](python_scripts/material_survey/analyze_materials.py), per object:
   1. Average the 50 readings.
   2. Dark correction: `sample − dark` (when bulb-OFF readings exist).
   3. Relative reflectance: `rel = sample / white_paper`.
@@ -149,20 +149,21 @@ otherwise                              → BLACK PLA
 
 | Group | Objects | Called "plastic" by the flatness rule (d > 0.10) |
 |---|---|---|
-| Plastic | 13 | 12 (the matte packing foam is missed) |
-| Matte paper / wood | 5 | 0 |
+| Plastic | 16 | 13 (missed: the matte packing foam, the white plastic disc and the grey trash can) |
+| Matte paper / wood | 6 | 0 |
 | Shiny or printed cardboard | 3 | 3 |
 | Glass | 3 | 3 |
 | Textile (fibre unknown) | 5 | 2 (the coloured ones) |
 | Metal | 4 | 3 |
 
 - Plain, matte, uncoloured surfaces have a spectrum like white paper whatever they are made of. Colour, print and shine change it. So the sensor measures **surface appearance, not plastic**.
-- Trained classifiers (logistic regression, nearest neighbours), tested by leaving one object out at a time, get 15 of 24 right. Always answering "plastic" gets 13 of 24.
+- Trained classifiers (logistic regression, nearest neighbours), tested by leaving one object out at a time, get 17 and 18 of 28 right. Always answering "plastic" gets 16 of 28.
+- The 25 Nov scans confirm the prediction: matte white and grey plastic (white disc, trash can) read paper-like. A second white-paper scan (25 Nov) matches the 19 Nov reference within 2% in shape.
 - Using only the near-infrared channels (T–W) to reduce colour effects gives the same picture.
 - **What the sensor can do:** repeatable measurements, checking that an object is placed correctly (brightness, stability), and telling plain matte paper/cardboard/wood apart from coloured, coated or shiny surfaces. A spectrum that differs from paper rules out plain paper/wood; the reverse does not hold.
 
 ## Gain and integration-time tests (25 Nov)
-Bulb current 12.5 mA, 50 ON + 50 OFF readings per setting. Target assumed to be white paper with the skirt on. **Confirm and correct here if not.** Figures: [gain_test.png](figures/gain_test.png), [integration_test.png](figures/integration_test.png) (made by [plot_gain_integration.py](python_scripts/plot_gain_integration.py)).
+Bulb current 12.5 mA, 50 ON + 50 OFF readings per setting. Target assumed to be white paper with the skirt on. **Confirm and correct here if not.** Figures: [gain_test.png](figures/gain_test.png), [integration_test.png](figures/integration_test.png) (made by [experiment_1.ipynb](python_scripts/experiment_1_settings/experiment_1.ipynb), which also has the noise, CV, offset, SNR and timing tables).
 
 | Test | Files | Main result |
 |---|---|---|
@@ -176,22 +177,25 @@ Bulb current 12.5 mA, 50 ON + 50 OFF readings per setting. Target assumed to be 
 ## Open questions
 - [ ] Which is the third sensor? Needed for the "at least three types" requirement and for the fusion experiment.
 - [ ] Plan the sensor fusion experiment (see above) and add it to `Sensor2026 experiments.pdf`.
-- [ ] Check the material labels in `LABELS` in [analyze_materials.py](python_scripts/analyze_materials.py), especially the textiles, the packing foam, the shiny cardboard and the light wood floor (real wood or laminate?).
+- [ ] Check the material labels in `LABELS` in [analyze_materials.py](python_scripts/material_survey/analyze_materials.py), especially the textiles, the packing foam, the shiny cardboard and the light wood floor (real wood or laminate?).
 - [ ] Optional test: a halogen bulb instead of the onboard LED on about 6 objects, to see whether more near-infrared light changes the result.
 
 ## Repo overview
 | Path | Purpose |
 |---|---|
-| [python_scripts/serial_reader.py](python_scripts/serial_reader.py) | Records measurements to `data/`. `--from-raw` rebuilds a CSV from a raw log |
-| [python_scripts/plot_data.py](python_scripts/plot_data.py) | Plots one recording over time |
-| [python_scripts/analyze_materials.py](python_scripts/analyze_materials.py) | Analysis across all objects; writes `figures/`. **Still reads `data/`, but the material recordings are now in `data/prop_scans/`**, so its path needs updating |
-| [python_scripts/plot_gain_integration.py](python_scripts/plot_gain_integration.py) | Gain and integration-time figures from the a- and b-files. **Still reads `data/`, but those files are now in `data/experiment 1/`**, so its path needs updating |
-| [python_scripts/compare_metal_plastic.py](python_scripts/compare_metal_plastic.py) | Early one-off script. Obsolete: its `metal.csv` / `plastic.csv` no longer exist |
-| `data/` | Recordings (ignored by git): `experiment 1/` (gain a-files, integration b-files), `prop_scans/` (material scans) |
+| [python_scripts/serial_reader.py](python_scripts/serial_reader.py) | Records measurements to `data/` (move them into the experiment's data folder afterwards). `--from-raw` rebuilds a CSV from a raw log |
+| [python_scripts/plot_data.py](python_scripts/plot_data.py) | Plots one recording over time (default: newest CSV anywhere under `data/`) |
+| [python_scripts/common.py](python_scripts/common.py) | Shared helpers for the notebooks: loading, ON−OFF correction, noise/CV/offset/SNR, timing |
+| [python_scripts/material_survey/](python_scripts/material_survey/) | `material_survey.ipynb` + `analyze_materials.py` · data: `data/prop_scans/` |
+| [python_scripts/experiment_1_settings/](python_scripts/experiment_1_settings/) | `experiment_1.ipynb`: gain and integration plots, characteristics tables · data: `data/experiment 1/` |
+| [python_scripts/experiment_2_dynamic/](python_scripts/experiment_2_dynamic/) | `experiment_2.ipynb`: readings over time, response time per swap · data: `data/experiment 2/` |
+| [python_scripts/experiment_3_classification/](python_scripts/experiment_3_classification/) | `experiment_3.ipynb`: spectra, separation (d′), threshold, validation · data: `data/experiment 3/` (+ `validation/`) |
+| [python_scripts/archive/](python_scripts/archive/) | Obsolete early scripts |
+| `data/` | Recordings (ignored by git), one folder per experiment |
 | `arduino_scripts/` | Current AS7263 sketch (`ax_sensor_led_on_every_2nd`), old sketch, inductive sensor sketch (`metalsensor`) |
 | `presentation/` | Test plan slides |
 
-Python note: the terminal's default `python` is now conda's, which lacks numpy, pandas and matplotlib. Run the scripts with `C:\Users\Frederik\AppData\Local\Programs\Python\Python312\python.exe` or install the packages into conda.
+Notebooks: open them in VS Code and pick a Python kernel; both conda's Python and Python 3.12 have the needed packages. Each notebook runs top to bottom; `SAVE_FIGURES = True` also writes its figures to `figures/`.
 
 ## Course requirements
 Source: `course project discription and assignment- 2026 updated - Copy (1).pptx` (Xuping Zhang). Our sorter is a robotics-course project, so the design and test requirements of the listed projects apply.
