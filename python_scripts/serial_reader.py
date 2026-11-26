@@ -26,14 +26,15 @@ PATTERNS = {
     )
     for model, channels in CHANNELS.items()
 }
-# Newer sketch (AS7263 only): cycle,ON|OFF,millis,R,S,T,U,V,W,tempC
+# Newer sketch (AS7263 only): cycle,ON|OFF,millis,R,S,T,U,V,W,tempC[,acq_ms]
+# acq_ms (duration of the measurement call) is optional, so older recordings still parse.
 BULB_PATTERN = re.compile(
     r"(?P<cycle>\d+),(?P<bulb>ON|OFF),(?P<millis>\d+),"
     + ",".join(rf"(?P<{ch}>{NUMBER})" for ch in CHANNELS["AS7263"])
-    + rf",(?P<tempC>{NUMBER})"
+    + rf",(?P<tempC>{NUMBER})(?:,(?P<acq>\d+))?"
 )
 
-CSV_FIELDS = ["timestamp", "material", "sensor", "cycle", "bulb", "arduino_ms"] + [
+CSV_FIELDS = ["timestamp", "material", "sensor", "cycle", "bulb", "arduino_ms", "acq_ms"] + [
     f"{model}_{ch}" for model, channels in CHANNELS.items() for ch in channels
 ] + ["temperature_F", "temperature_C"]
 
@@ -47,6 +48,8 @@ def parse_reading(line):
             return None
         result = {"sensor": "AS7263", "cycle": int(match["cycle"]),
                   "bulb": match["bulb"], "arduino_ms": int(match["millis"])}
+        if match["acq"] is not None:
+            result["acq_ms"] = int(match["acq"])
         result.update({f"AS7263_{ch}": values[ch] for ch in CHANNELS["AS7263"]})
         result["temperature_C"] = values["tempC"]
         result["temperature_F"] = round(values["tempC"] * 9 / 5 + 32, 1)

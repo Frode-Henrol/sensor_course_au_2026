@@ -44,7 +44,7 @@ def dark_corrected(rows):
     return corrected
 
 
-SKIP = {"timestamp", "material", "sensor", "cycle", "bulb", "arduino_ms", "temperature_F"}
+SKIP = {"timestamp", "material", "sensor", "cycle", "bulb", "arduino_ms", "acq_ms", "temperature_F"}
 
 
 def to_series(rows):

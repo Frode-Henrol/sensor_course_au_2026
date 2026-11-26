@@ -1,0 +1,8 @@
+2026-11-19T17:25:05.056+01:00	# Measurement failed
+2026-11-19T17:25:06.058+01:00	# Measurement failed
+2026-11-19T17:25:07.059+01:00	# Measurement failed
+2026-11-19T17:25:08.061+01:00	# Measurement failed
+2026-11-19T17:25:09.062+01:00	# Measurement failed
+2026-11-19T17:25:10.064+01:00	# Measurement failed
+2026-11-19T17:25:11.900+01:00	# Sensor setup failed.
+2026-11-19T17:25:20.277+01:00	# Sensor setup failed.

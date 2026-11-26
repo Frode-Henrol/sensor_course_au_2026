@@ -10,11 +10,11 @@ AS726X sensor;
 
 // true  = All measurements with LED ON
 // false = Alternate LED ON / OFF
-const bool ALWAYS_LED_ON = true;
+const bool ALWAYS_LED_ON = false;
 
-const byte GAIN = 3;              // 3 = 64x gain
+const byte GAIN = 3;              // 3 = 64x gain 0, 1, 2, 3
 const byte MEASUREMENT_MODE = 3;  // One-Shot
-const byte INTEGRATION_TIME = 50; // 280 ms for all channels
+const byte INTEGRATION_TIME = 50; // 280 ms for all channels 10, 25, 50, 100, 200
 
 const unsigned long SAMPLE_INTERVAL_MS = 1000;
 
@@ -43,8 +43,8 @@ void setup() {
   sensor.setBulbCurrent(0); // 12.5 mA
   sensor.disableBulb();
 
-  // CSV header
-  Serial.println("pair_id,led,time_ms,R,S,T,U,V,W,temp_C");
+  // CSV header (acq_ms = duration of the measurement call itself)
+  Serial.println("pair_id,led,time_ms,R,S,T,U,V,W,temp_C,acq_ms");
 }
 
 void loop() {
@@ -65,6 +65,9 @@ void loop() {
 
   int result;
 
+  // Time only the measurement itself (LED switching included for ON readings)
+  unsigned long acqStart = millis();
+
   if (ledOn) {
     // LED ON during measurement
     result = sensor.takeMeasurementsWithBulb();
@@ -73,6 +76,8 @@ void loop() {
     sensor.disableBulb();
     result = sensor.takeMeasurements();
   }
+
+  unsigned long acquisitionMs = millis() - acqStart;
 
   if (result != 0) {
     sensor.disableBulb();
@@ -113,7 +118,10 @@ void loop() {
   Serial.print(sensor.getCalibratedW(), 3);
   Serial.print(",");
 
-  Serial.println(sensor.getTemperature());
+  Serial.print(sensor.getTemperature());
+  Serial.print(",");
+
+  Serial.println(acquisitionMs);
 
   sampleNumber++;
 }
