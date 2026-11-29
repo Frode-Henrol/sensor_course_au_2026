@@ -46,12 +46,12 @@ Course text: *"analyze the characteristics (static and dynamic) of each sensing 
 
 | Characteristic | AS7263 value / evidence | Status |
 |---|---|---|
-| Range (span) | Wavelength: 610–860 nm (6 channels). Amplitude: 16-bit converter. Highest reading so far R ≈ 14,200 counts. **No saturation** at 64× / 140 ms (R ≈ 11,700) or 16× / 560 ms (R ≈ 12,760) | Have. 64× with long integration (R would reach ≈ 47,000) not tested |
+| Range (span) | Wavelength: 610–860 nm (6 channels). Amplitude: 16-bit converter. Highest reading R ≈ 48,200 counts (white paper, 64× / 560 ms, Experiment 2), still linear, so **no saturation** at any setting we use | Have |
 | Resolution: spectral | 6 separate channels, each 20 nm wide, with gaps between them. Not a continuous spectrum | Have (datasheet) |
 | Resolution: amplitude | Smallest step about 0.8–1.1 counts **at every gain**, so more signal gives finer relative resolution. Fine for bright objects (<0.01%), coarse for dark ones: black phone cover 28 steps (≈4%), black strap fabric 8 steps (≈12%). At gain 1× all 50 readings of white paper were identical (T, U only 6–9 counts) | Have |
 | Sensitivity | Datasheet: typically 35 counts/(µW/cm²) per channel. Measured at 16×, bulb 12.5 mA (white paper assumed): R 22.8, S 4.4, V 1.5, W 1.2, T 0.96, U 0.71 counts per ms of integration. With the 5700 K LED, the near-infrared channels (T–W) get only about 5% of R's signal | Have |
 | Gain accuracy | Real gain steps differ from nominal: 3.7× → 16× is +4.1%, 16× → 64× is −6.9% (×3.72 instead of ×4). Same on all channels. Measurements taken at different gains need a measured correction factor | Have ([gain_test.png](figures/gain_test.png)) |
-| Linearity | Counts proportional to integration time (28–560 ms) on all channels: within ±1%, worst 1.2% (T at 28 ms), R² ≥ 0.999997, offset ≈ 0. Supports dividing by the white reference | Have ([integration_test.png](figures/integration_test.png)). Linearity across reflectance (grey cards) not tested |
+| Linearity | Counts proportional to integration time (28–560 ms) on all channels: within ±1%, worst 1.2% (T at 28 ms), R² ≥ 0.999997, offset ≈ 0 (16×, Experiment 1). At 64× (Experiment 2 recordings): counts per ms constant within ±0.25% on all channels over 28–560 ms. Supports dividing by the white reference | Have ([integration_test.png](figures/integration_test.png)). Linearity across reflectance (grey cards) not tested |
 | Offset (zero) | Dark readings: 2.3 counts on R, 1.0 on S, 0 on T–W (19 Nov); 0.000 on all channels (25 Nov). Datasheet: max 5 counts (gain 64, 25 °C) | Have |
 | Precision (repeatability) | The 50 readings of one object vary by less than 1.3% for 39 of 42 objects. Exceptions: clear glass on black (11.8%), printed cardboard (5.4%), white pillow (2.4%) | Have |
 | Accuracy | Wavelength ±5 nm (datasheet). White paper is only an approximate reference (PTFE would be better). Main errors are repeatable offsets from distance, angle and temperature (below) | Partly |
@@ -63,9 +63,12 @@ Course text: *"analyze the characteristics (static and dynamic) of each sensing 
 | Characteristic | AS7263 value / evidence | Status |
 |---|---|---|
 | Sampling interval | 1 reading per second (1000 ms between readings, from the Arduino timestamps) | Have |
-| Conversion time | Integration time = setting × 2.8 ms (max 255 × 2.8 = 714 ms); sketch default 50 = 140 ms. Trade-off measured: at 28 ms the T channel gets ~27 counts (~3% per step), at 560 ms ~540 counts (~0.2% per step), but 560 ms leaves little room inside the 1 s sampling interval | Have |
-| Bandwidth | At 1 reading/s the sensor can follow changes slower than about 2 s (Nyquist limit 0.5 Hz) | Have (calculated) |
-| Response time | How many readings until the value is stable after an object is placed | **Not tested** |
+| Conversion time | Integration time = setting × 2.8 ms (max 255 × 2.8 = 714 ms); sketch default 50 = 140 ms. Trade-off measured: at 28 ms the T channel gets ~27 counts (~3% per step), at 560 ms ~540 counts (~0.2% per step), but 560 ms doesn't fit the 1 s interval (see acquisition time) | Have |
+| Conversion time, measured (one reading) | Experiment 2A, 27 Nov (C1–C5: white paper, 64×, settings 10 / 25 / 50 / 100 / 200 = 28–560 ms, ~20 ON + 20 OFF each). LED OFF / ON: 107 / 116, 193 / 202, **327 / 336**, 613 / 622, 1164 / 1173 ms. Fit: **conversion = 1.99 × integration time + 52 ms** (LED ON +9 ms for switching the LED), largest residual 4 ms. The slope of 2 confirms the six channels are converted in two integration cycles. Identical in every reading (SD 0), except setting 25, which alternates between two values 11 ms apart | Have ([experiment_2.ipynb](python_scripts/experiment_2_dynamic/experiment_2.ipynb)) |
+| Read-out time | Reading the six values and the temperature over I²C after each conversion: **≈ 180 ms**, from setting 200, where the readings overran the schedule (interval 1348 ms = 1168 ms conversion + 180 ms read-out). So the longest integration that fits the 1 s schedule is ≈ 380 ms (setting ≈ 136) | Have |
+| Step response / carry-over | The alternating LED is an ON→OFF step at every reading pair. The OFF reading straight after an ON reading is 0.000 at 28 and 70 ms and at most 2.3 counts at 560 ms (1–2 resolution steps, growing with integration time, so dark signal rather than carry-over). The step completes within one reading; **rise and fall times can't be resolved** at this sampling rate, upper bound = conversion time | Have |
+| Bandwidth | At 1 reading/s the sensor can follow changes slower than about 2 s (Nyquist limit 0.5 Hz). Back to back, a reading takes 336 + 180 = 516 ms, i.e. 1.9 readings/s (Nyquist ≈ 1 Hz). The 140 ms integration time acts as a moving-average filter with its −3 dB point at 0.443 / 0.14 s ≈ 3.2 Hz, so the sampling rate is the actual limit | Have (calculated from measured times; not measured directly, see Test scope) |
+| Response time | One-shot readings start a fresh integration, so nothing carries over from the previous object; the response time is conversion time + the wait until the next reading starts. Calculated from the measured 336 ms (Experiment 2B), best / mean / worst: **alternating LED (current) 0.34 / 1.34 / 2.34 s**, LED always on 0.34 / 0.84 / 1.34 s, **one-shot triggered on arrival 0.34 s** | Have (calculated from measured conversion time) |
 | Short-term drift (within a 50 s series) | Median change from the first 5 to the last 5 readings: +0.04%; typical 0.7%. Larger only for objects that probably shifted: printed cardboard −4.9%, white pillow −3.0%, clear glass on black +10.3% | Have |
 | Warm-up drift (from cold start) | An early recording (since deleted) rose about 8% over 20 readings | **Not tested properly** |
 | Throughput (sorter) | 50 readings = 50 s per object, too slow for a sorting robot. Readings repeat within about 1%, so 2–3 readings (2–3 s) should be enough | Have (calculated) |
@@ -73,13 +76,36 @@ Course text: *"analyze the characteristics (static and dynamic) of each sensing 
 **Missing tests**
 - [x] **Linearity:** done 25 Nov (b-files, gain 16×, settings 10 / 25 / 50 / 100 / 200). Linear within 1.2%.
 - [x] **Gain steps:** done 25 Nov (a-files, gain 1× / 3.7× / 16× / 64×, setting 50).
-- [ ] **Saturation:** none found so far. Only needed if we use 64× with long integration times.
-- [ ] **Distance sweep:** white paper (and one plastic) at 0, 5, 10, 20, 30, 50 mm.
-- [ ] **Angle test:** tilt the object 0°, 10°, 20°, 30°.
-- [ ] **Warm-up drift:** about 5 minutes of readings on white paper from a cold start.
-- [ ] **Response time:** record continuously while placing and removing an object, and count readings until the value is stable.
-- [ ] **Room light:** bulb-OFF readings with room light on vs. off.
+- [x] **Conversion time at settings 10, 25, 50, 100, 200 (Experiment 2A, C1–C5):** done 27 Nov, `data/experiment 2/acq_3_*`. Five points are enough for a linear fit, so not every setting was needed. Also gave the read-out time, the step/carry-over check, linearity at 64× and a saturation check.
+- [x] **Response time (Experiment 2B):** calculated from the measured acquisition time; no swap experiment needed, because one-shot readings don't carry over between objects.
+- [ ] **Swap demonstration (Experiment 2C):** about 5 swaps of cardboard and PLA, one time plot showing the mixed reading. Optional, for a figure.
+- [ ] **Accuracy as classification error (Experiment 3C):** confusion matrix on the validation pieces. **Must do.**
+- [ ] **Distance sweep:** white paper (and one plastic) at 0, 5, 10, 20, 30 mm. Optional but recommended.
+- [ ] **Warm-up drift:** about 5 minutes of readings on white paper from a cold start. Optional; can run as the start of Experiment 2.
 - [ ] One figure for the static characteristics and one for the dynamic ones.
+- [x] **Saturation:** covered by Experiment 2 (64× / 560 ms, R ≈ 48,200, still linear).
+- ~~Angle test, room light~~: skipped, see Test scope below.
+
+#### Test scope and justification
+We were told we don't have to test every characteristic, as long as we can justify the ones we leave out. Deadline for both sensors: the week starting 30 Nov 2026.
+
+**Already measured (present as is):** resolution (spectral and amplitude), sensitivity, linearity in integration time, gain error, offset, repeatability, short-term drift.
+
+**Experiment 2 done (27 Nov):** conversion time and read-out time are our measured dynamic characteristics, and the LED ON/OFF pairs give the step response (complete within one reading, no carry-over). Response time and bandwidth are calculated from these instead of being measured by swapping objects, since one-shot readings have no memory of the previous object.
+
+**Testing this week:** classification accuracy and, if time allows, the distance sweep and warm-up drift (see checklist above). Distance is the largest error source we know of (53 mm gave a 10× darker reading) but we have only one data point.
+
+**Left out, with reasons.** Each item is either not relevant to the sorting task, already controlled by the setup, or needs equipment we don't have.
+
+| Characteristic | Why it is not tested |
+|---|---|
+| Bandwidth (measured) | The sensor integrates and then samples, so it has no continuous frequency response to measure, and a sinusoidally varying reflectance can't be produced without special equipment. We give the calculated value instead: Nyquist limit 0.5 Hz at 1 reading/s; the 140 ms integration acts as a moving-average filter with −3 dB at ≈ 3.2 Hz. Objects stand still during a measurement, so response time matters more for the sorter. |
+| Absolute accuracy (µW/cm², wavelength) | Needs a calibrated light source or monochromator. Dividing by the white reference cancels these errors, and the sorter only uses relative reflectance. Datasheet: wavelength ±5 nm. |
+| Angle | The holder and skirt fix the angle. Datasheet: ±20° angle of incidence. |
+| Room light | The skirt blocks it; bulb-OFF readings of ≈ 0 counts show no measurable stray light. |
+| Temperature | The sensor reports only whole °C, sessions are short, and a controlled test needs a climate chamber. We handle it by warming up the sensor before measuring (cold-start drift ≈ 8%). |
+| Hysteresis | A photodiode has no mechanism that causes hysteresis. (The inductive sensor does; measure it there.) |
+| Linearity across reflectance | No grey-standard cards. Linearity in integration time combined with an offset of ≈ 0 supports it indirectly. |
 
 **Same analysis for the other sensors.** Typical datasheet parameters for an inductive proximity sensor are rated sensing distance, hysteresis, switching frequency, repeat accuracy and correction factors for different metals. Measure at least the sensing distance for a few of our metal objects.
 
@@ -188,7 +214,7 @@ Bulb current 12.5 mA, 50 ON + 50 OFF readings per setting. Target assumed to be 
 | [python_scripts/common.py](python_scripts/common.py) | Shared helpers for the notebooks: loading, ON−OFF correction, noise/CV/offset/SNR, timing |
 | [python_scripts/material_survey/](python_scripts/material_survey/) | `material_survey.ipynb` + `analyze_materials.py` · data: `data/prop_scans/` |
 | [python_scripts/experiment_1_settings/](python_scripts/experiment_1_settings/) | `experiment_1.ipynb`: gain and integration plots, characteristics tables · data: `data/experiment 1/` |
-| [python_scripts/experiment_2_dynamic/](python_scripts/experiment_2_dynamic/) | `experiment_2.ipynb`: readings over time, response time per swap · data: `data/experiment 2/` |
+| [python_scripts/experiment_2_dynamic/](python_scripts/experiment_2_dynamic/) | `experiment_2.ipynb`: 2A acquisition time per integration setting, 2B calculated response time, 2C optional swap plot · data: `data/experiment 2/` (`acq_<gain>_<setting>_…`, `swap_…`) |
 | [python_scripts/experiment_3_classification/](python_scripts/experiment_3_classification/) | `experiment_3.ipynb`: spectra, separation (d′), threshold, validation · data: `data/experiment 3/` (+ `validation/`) |
 | [python_scripts/archive/](python_scripts/archive/) | Obsolete early scripts |
 | `data/` | Recordings (ignored by git), one folder per experiment |

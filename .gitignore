@@ -2,3 +2,5 @@
 !data/.gitkeep
 __pycache__/
 .vscode/*
+# Office lock files (exist while a document is open)
+~$*
