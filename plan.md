@@ -214,7 +214,7 @@ Bulb current 12.5 mA, 50 ON + 50 OFF readings per setting. Target assumed to be 
 | [python_scripts/common.py](python_scripts/common.py) | Shared helpers for the notebooks: loading, ON−OFF correction, noise/CV/offset/SNR, timing |
 | [python_scripts/material_survey/](python_scripts/material_survey/) | `material_survey.ipynb` + `analyze_materials.py` · data: `data/prop_scans/` |
 | [python_scripts/experiment_1_settings/](python_scripts/experiment_1_settings/) | `experiment_1.ipynb`: gain and integration plots, characteristics tables · data: `data/experiment 1/` |
-| [python_scripts/experiment_2_dynamic/](python_scripts/experiment_2_dynamic/) | `experiment_2.ipynb`: 2A acquisition time per integration setting, 2B calculated response time, 2C optional swap plot · data: `data/experiment 2/` (`acq_<gain>_<setting>_…`, `swap_…`) |
+| [python_scripts/experiment_2_dynamic/](python_scripts/experiment_2_dynamic/) | `experiment_2.ipynb`: conversion time vs. integration time (one plot), carry-over, saturation and read-out checks · data: `data/experiment 2/` (`acq_<gain>_<setting>_…`) |
 | [python_scripts/experiment_3_classification/](python_scripts/experiment_3_classification/) | `experiment_3.ipynb`: spectra, separation (d′), threshold, validation · data: `data/experiment 3/` (+ `validation/`) |
 | [python_scripts/archive/](python_scripts/archive/) | Obsolete early scripts |
 | `data/` | Recordings (ignored by git), one folder per experiment |
