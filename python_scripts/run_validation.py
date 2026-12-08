@@ -1,13 +1,14 @@
-"""Experiment 3C helper: record the validation tests in random order with one serial connection.
+"""Experiment 4 (redo) helper: record the validation tests in blocks with one serial connection.
 
-For each test it tells you which material to place, waits for Enter, lets any reading that
-started while you were placing the sample pass, then records one ON/OFF pair to
-data/experiment 3/validation/<material>_vNN_<date>_<time>.csv (same format as serial_reader.py).
+Order: white paper, 50 cardboard, white paper, 50 white PLA, white paper. The three white
+references show whether the sensor drifted during the session. For each test it tells you what
+to place, waits for Enter, lets any reading that started while you were placing the sample pass,
+then records one ON/OFF pair (white paper: 5 pairs) to
+data/experiment 4 redo/validation/<name>_<date>_<time>.csv (same format as serial_reader.py).
 
-Starts with a white-paper reference if the folder has none. Rerun to continue an interrupted
-session: tests that already exist are skipped.
+Rerun to continue an interrupted session: tests that already exist are skipped.
 
-    python run_validation.py                 # 50 cardboard + 50 PLA on COM3
+    python run_validation.py                 # 50 cardboard + 50 white PLA on COM3
     python run_validation.py --per-material 20 --port COM5
 
 At the prompt: Enter = record, r = redo the previous test, q = quit.
@@ -15,7 +16,6 @@ At the prompt: Enter = record, r = redo the previous test, q = quit.
 import argparse
 import contextlib
 import io
-import random
 import re
 import sys
 import time
@@ -25,11 +25,12 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from serial_reader import capture, parse_reading  # noqa: E402
 
-OUT_DIR = Path(__file__).resolve().parent.parent / "data" / "experiment 3" / "validation"
-MATERIALS = ("cardboard", "pla")
+OUT_DIR = Path(__file__).resolve().parent.parent / "data" / "experiment 4 redo" / "validation"
+MATERIALS = ("cardboard", "white_pla")   # recorded in this order, one block each
+WHITE_PAIRS = 5         # ON/OFF pairs per white-paper reference
 SETTLE_S = 1.0          # readings arriving later than this after Enter started after Enter
 NO_OBJECT_R = 100       # ON − OFF on R below this: probably nothing under the sensor
-OFF_WARN = 10           # OFF counts above this: stray light (normally 0–2 with the skirt on)
+OFF_WARN = 100          # OFF counts above this: stray light (cardboard ~0, white PLA ~50 through the plastic)
 
 
 def wait_for_sensor(connection, timeout_s=20):
@@ -90,11 +91,24 @@ def recorded():
 
 
 def plan(per_material):
+    """Tests in recording order, without those already recorded:
+    white_paper_start, cardboard_v01…, white_paper_mid, white_pla_v01…, white_paper_end."""
+    tests = ["white_paper_start"]
+    for i, material in enumerate(MATERIALS):
+        if i:
+            tests.append("white_paper_mid")
+        tests += [f"{material}_v{n:02d}" for n in range(1, per_material + 1)]
+    tests.append("white_paper_end")
     done = recorded()
-    tests = [f"{m}_v{n:02d}" for m in MATERIALS for n in range(1, per_material + 1)]
-    tests = [t for t in tests if t not in done]
-    random.shuffle(tests)
-    return tests
+    return [t for t in tests if t not in done]
+
+
+def what_to_place(name):
+    if name.startswith("white_paper"):
+        return "WHITE PAPER (white reference)"
+    if name.startswith("cardboard"):
+        return "CARDBOARD (new piece or spot)"
+    return "WHITE PLA (new piece or spot)"
 
 
 def main():
@@ -113,8 +127,7 @@ def main():
 
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     tests = plan(args.per_material)
-    need_white = "white_paper" not in recorded()
-    if not tests and not need_white:
+    if not tests:
         print(f"All {args.per_material} + {args.per_material} tests already exist in {OUT_DIR}")
         return 0
 
@@ -125,12 +138,8 @@ def main():
                 print("No readings from the sketch. Is the LED ON/OFF sketch running?", file=sys.stderr)
                 return 1
 
-            if need_white:
-                input("\nWhite reference: place WHITE PAPER under the sensor, then press Enter ")
-                path, _, spec = record(connection, "white_paper", pairs=5)
-                print(f"  saved {path.name}\n  {describe(spec) if spec else 'no complete pair!'}")
-
-            print(f"\n{len(tests)} tests in random order. Enter = record, r = redo previous, q = quit.")
+            print(f"\n{len(tests)} tests: cardboard block, then white PLA block, with white paper "
+                  f"before, between and after. Enter = record, r = redo previous, q = quit.")
             previous = None
             i = 0
             while True:
@@ -141,9 +150,8 @@ def main():
                     answer = "r"
                 else:
                     name = tests[i]
-                    material = "CARDBOARD" if name.startswith("cardboard") else "PLA"
-                    answer = input(f"\nTest {i + 1}/{len(tests)}: place {material} "
-                                   f"(new piece or spot) → Enter ").strip().lower()
+                    answer = input(f"\nTest {i + 1}/{len(tests)} ({name}): place {what_to_place(name)} "
+                                   f"→ Enter ").strip().lower()
                 if answer == "q":
                     print("Stopped. Rerun the script to continue where you left off.")
                     return 0
@@ -157,7 +165,8 @@ def main():
                     print(f"  Deleted {previous[0]}; redo it now.")
                     previous = None
                     continue
-                csv_path, raw_path, spec = record(connection, name)
+                pairs = WHITE_PAIRS if name.startswith("white_paper") else 1
+                csv_path, raw_path, spec = record(connection, name, pairs)
                 previous = (name, (csv_path, raw_path))
                 if spec is None:
                     print(f"  {name}: no complete ON/OFF pair. Type r to redo it.")
@@ -168,7 +177,7 @@ def main():
                     if spec["off_max"] > OFF_WARN:
                         print("  ⚠ OFF reading high: room light getting in? Check the skirt; r to redo.")
                 i += 1
-            print(f"\nDone. Run experiment_3.ipynb to get the confusion matrices.")
+            print("\nDone. Run experiment_4.ipynb to get the confusion matrices.")
     except KeyboardInterrupt:
         print("\nStopped. The test being recorded may be incomplete; rerun to continue.")
     except serial.SerialException as error:

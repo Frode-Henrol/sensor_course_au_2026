@@ -1,4 +1,4 @@
-const int sensorPin = 2; // Sort ledning tilsluttet Pin 2 via 1k ohm modstand
+const int sensorPin = 9; // Sort ledning tilsluttet Pin 2 via 1k ohm modstand
 
 void setup() {
   // Start den serielle kommunikation ved 115200 baud for hurtig opdatering

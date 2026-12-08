@@ -1,0 +1,61 @@
+# All XYZ positions and limits in robot BASE mm, unless explicitly TCP/user.
+# TCP is the same active tool definition used during the four calibration measurements.
+housing:
+  rotation_z_deg: 33.11  # informational; sensor theta already includes this
+  cad_to_tcp_rotation_deg: 83.89  # inferred; preview only until physically verified
+sensors:
+  lidar: {radius_mm: 68.5, theta_deg: 33.11, z_mm: 64.0}
+  nir: {radius_mm: 67.0, theta_deg: 153.11, z_mm: 62.0}
+  ultrasonic:
+    radius_mm: 63.64
+    theta_deg: -86.89
+    z_mm: 77.33
+    measurement_rotation_rad: [0.6508, 1.4616, -0.5734]
+    # Nominal CAD direction corrected by inferred common rotation.
+    # Supply independently verified beam direction and measurement origin in ACTIVE TCP.
+    verified_beam_axis_tcp: null
+    verified_origin_tcp_mm: null
+    target_distance_mm: 50.0
+    start_tcp_z_mm: -50.0
+    min_tcp_z_mm: -200.0
+    # 3 mm nominal sensor accuracy; stop early by this margin if needed.
+    distance_margin_mm: 3.0
+    valid_distance_mm: [20.0, 4000.0]
+    samples_per_position: 5
+    max_sample_spread_mm: 12.0
+  inductive: {radius_mm: 76.0, theta_deg: -86.89, z_mm: 40.5}
+gripper:
+  radius_mm: 0.0
+  z_mm: 170.0
+  finger_count: 3
+  finger_spacing_deg: 120.0
+  max_grip_diameter_mm: 150.0
+robot:
+  ip: '192.168.1.254'
+  script_port: 30002
+  state_port: 30002
+  callback_ip: '192.168.1.10'
+  callback_port: 50002
+  # Deliberately locked until physical validation. Do not enable just to bypass errors.
+  motion_enabled: false
+  geometry_verified: false
+  path_and_safety_verified: false
+  # Manually reported zero offset; not available in live 53-byte packet.
+  expected_tcp_offset_m_rad: [0.0, 0.0, 0.0, 0.0, 0.0, 0.0]
+  # Fixed clockwise TCP polygon in BASE mm. The sender rejects any changed polygon.
+  # Commands stay at least 1 mm inside each edge. Not a safety-rated collision model.
+  tcp_xy_polygon_mm:
+    - [-700, 20]
+    - [-480, 400]
+    - [-370, 350]
+    - [-320, 215]
+    - [-397, 70]
+    - [-600, -80]
+  velocity_m_s: 0.015
+  acceleration_m_s2: 0.05
+  feedback_timeout_s: 45.0
+  position_tolerance_mm: 1.0
+  orientation_tolerance_deg: 1.0
+paths:
+  bounding_boxes_csv: '~/ros2_ws/output/bounding_boxes.csv'
+  object_database_csv: '~/ros2_ws/output/object_database.csv'
